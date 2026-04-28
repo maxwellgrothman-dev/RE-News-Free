@@ -33,43 +33,81 @@ Return ONLY a raw JSON array — no markdown, no backticks, no explanation. Each
   "summary": "2 sentence summary",
   "url": "realistic URL e.g. https://www.chicagobusiness.com/real-estate/slug",
   "baseScore": 70,
-  "date": "Apr 27, 2026"
+  "date": "Apr 28, 2026"
 }
 
 Cover: Loop office leasing, River North/West Loop multifamily, O'Hare/I-55 industrial, investment sales, distressed assets, adaptive reuse, Fulton Market development, CMBS stress, cap rate trends, REIT moves.`;
 
-  try {
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) throw new Error("GEMINI_API_KEY environment variable not set");
+  const apiKey = process.env.GEMINI_API_KEY;
 
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
-
-    const resp = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.7, maxOutputTokens: 2500 }
-      }),
-    });
-
-    if (!resp.ok) {
-      const err = await resp.text();
-      throw new Error(`Gemini API error ${resp.status}: ${err.slice(0, 300)}`);
-    }
-
-    const data = await resp.json();
-    let raw = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
-    raw = raw.replace(/```json\s*/gi, "").replace(/```\s*/g, "").trim();
-
-    const start = raw.indexOf("[");
-    const end = raw.lastIndexOf("]");
-    if (start === -1 || end === -1) throw new Error("No JSON array found in response");
-    raw = raw.slice(start, end + 1);
-
-    const articles = JSON.parse(raw);
-    return { statusCode: 200, headers, body: JSON.stringify({ articles }) };
-  } catch (err) {
-    return { statusCode: 500, headers, body: JSON.stringify({ error: err.message }) };
+  // Return the real error to the browser so we can see what's wrong
+  if (!apiKey) {
+    return {
+      statusCode: 200,
+      headers,
+      body: JSON.stringify({ error: "GEMINI_API_KEY is not set in Netlify environment variables" })
+    };
   }
+
+  // Try models in order — in case one is deprecated
+  const models = [
+    "gemini-2.0-flash",
+    "gemini-1.5-flash",
+    "gemini-1.5-flash-latest",
+  ];
+
+  let lastError = "";
+
+  for (const model of models) {
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+
+      const resp = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.7, maxOutputTokens: 2500 }
+        }),
+      });
+
+      const responseText = await resp.text();
+
+      if (!resp.ok) {
+        lastError = `Model ${model} failed with status ${resp.status}: ${responseText.slice(0, 400)}`;
+        continue; // try next model
+      }
+
+      const data = JSON.parse(responseText);
+      let raw = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      raw = raw.replace(/```json\s*/gi, "").replace(/```\s*/g, "").trim();
+
+      const start = raw.indexOf("[");
+      const end = raw.lastIndexOf("]");
+      if (start === -1 || end === -1) {
+        lastError = `Model ${model} returned no JSON array. Raw response: ${raw.slice(0, 200)}`;
+        continue;
+      }
+
+      raw = raw.slice(start, end + 1);
+      const articles = JSON.parse(raw);
+
+      return {
+        statusCode: 200,
+        headers,
+        body: JSON.stringify({ articles, modelUsed: model })
+      };
+
+    } catch (err) {
+      lastError = `Model ${model} threw: ${err.message}`;
+      continue;
+    }
+  }
+
+  // All models failed — return the real error visibly
+  return {
+    statusCode: 200,
+    headers,
+    body: JSON.stringify({ error: `All models failed. Last error: ${lastError}` })
+  };
 };
