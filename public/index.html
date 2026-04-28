@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chicago CRE Briefing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=DM+Serif+Display&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f5f3ef;
+      --surface: #ffffff;
+      --border: #e2ddd6;
+      --border-strong: #c8c2b8;
+      --text: #1a1814;
+      --text-2: #5a5650;
+      --text-3: #9a958f;
+      --accent: #1a3a5c;
+      --accent-light: #e8eef4;
+      --green: #1a4a2e;
+      --green-light: #e8f2ec;
+      --amber: #5c3a0a;
+      --amber-light: #fdf3e3;
+      --red: #5c1a1a;
+      --red-light: #fdf0f0;
+      --purple: #2a1a5c;
+      --purple-light: #f0eef8;
+      --teal: #0a3a3a;
+      --teal-light: #e3f2f2;
+      --radius: 10px;
+    }
+
+    body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    .site-header {
+      background: var(--accent); padding: 0 2rem;
+      display: flex; align-items: center; justify-content: space-between;
+      height: 56px; position: sticky; top: 0; z-index: 100;
+    }
+    .logo { font-family: 'DM Serif Display', serif; color: #fff; font-size: 20px; }
+    .logo span { opacity: 0.5; font-size: 13px; font-family: 'DM Sans', sans-serif; margin-left: 10px; font-weight: 400; }
+    .header-right { display: flex; align-items: center; gap: 12px; }
+    .refresh-btn {
+      background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3);
+      color: #fff; padding: 6px 16px; border-radius: 6px; font-size: 13px;
+      font-family: 'DM Sans', sans-serif; cursor: pointer; font-weight: 500;
+    }
+    .refresh-btn:hover { background: rgba(255,255,255,0.25); }
+    .refresh-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .last-updated { font-size: 12px; color: rgba(255,255,255,0.45); }
+
+    .app { max-width: 900px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+    .filter-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1.5rem; align-items: center; }
+    .filter-label { font-size: 12px; color: var(--text-3); margin-right: 4px; }
+    .f-btn {
+      font-size: 12px; padding: 5px 13px; border-radius: 20px;
+      border: 1px solid var(--border-strong); background: var(--surface);
+      color: var(--text-2); cursor: pointer; font-family: 'DM Sans', sans-serif;
+    }
+    .f-btn:hover { background: var(--bg); }
+    .f-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    .status-bar { font-size: 13px; color: var(--text-3); margin-bottom: 1.25rem; display: flex; align-items: center; gap: 8px; min-height: 22px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #2a7a4a; flex-shrink: 0; }
+    .dot.loading { background: #c07a20; animation: pulse 1s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.35} }
+
+    .interests-bar { margin-bottom: 1.25rem; display: none; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--text-3); }
+    .interests-bar.visible { display: flex; }
+    .kw-chip { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 2px 9px; font-size: 11px; color: var(--text-2); }
+
+    .articles { display: flex; flex-direction: column; gap: 14px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.1rem 1.25rem; transition: border-color 0.15s, box-shadow 0.15s; }
+    .card:hover { border-color: var(--border-strong); box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    .card.read { border-left: 3px solid var(--accent); }
+
+    .card-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; flex-wrap: wrap; }
+    .badge { font-size: 11px; font-weight: 500; padding: 2px 9px; border-radius: 11px; }
+    .b-crains   { background: var(--accent-light);  color: var(--accent); }
+    .b-bisnow   { background: var(--green-light);   color: var(--green); }
+    .b-costar   { background: var(--amber-light);   color: var(--amber); }
+    .b-urbanize { background: var(--purple-light);  color: var(--purple); }
+    .b-ten31    { background: var(--red-light);     color: var(--red); }
+    .b-credaily { background: var(--teal-light);    color: var(--teal); }
+    .meta-tag { font-size: 11px; color: var(--text-3); }
+    .read-chip { font-size: 11px; background: var(--green-light); color: var(--green); padding: 1px 7px; border-radius: 10px; }
+
+    .card-title { font-size: 15px; font-weight: 500; line-height: 1.45; margin-bottom: 6px; color: var(--text); }
+    .card-summary { font-size: 13px; color: var(--text-2); line-height: 1.65; margin-bottom: 10px; }
+    .card-footer { display: flex; align-items: center; justify-content: space-between; }
+    .relevance { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-3); }
+    .pips { display: flex; gap: 2px; }
+    .pip { width: 6px; height: 6px; border-radius: 1px; background: var(--border-strong); }
+    .pip.on { background: var(--accent); }
+
+    .open-btn {
+      font-size: 12px; color: var(--accent); border: 1px solid #b5cce0;
+      border-radius: 6px; padding: 3px 10px; text-decoration: none;
+      background: var(--accent-light);
+    }
+    .open-btn:hover { background: #d4e4f0; }
+    .archive-btn {
+      font-size: 12px; color: var(--amber); border: 1px solid #e8c88a;
+      border-radius: 6px; padding: 3px 10px; text-decoration: none;
+      background: var(--amber-light); margin-left: 6px;
+    }
+    .archive-btn:hover { background: #fbe8c0; }
+
+    .empty { text-align: center; padding: 4rem 1rem; color: var(--text-3); font-size: 14px; line-height: 2; }
+    .spinner { display: inline-block; width: 20px; height: 20px; border: 2px solid var(--border-strong); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; vertical-align: middle; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .err-box { background: var(--red-light); border: 1px solid #e8b0b0; border-radius: var(--radius); padding: 1rem 1.25rem; font-size: 13px; color: var(--red); line-height: 1.7; }
+    .err-box code { background: rgba(0,0,0,0.06); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+    .err-box a { color: var(--red); }
+
+    .site-footer { text-align: center; font-size: 12px; color: var(--text-3); padding: 2rem 1rem 3rem; }
+
+    @media (max-width: 600px) {
+      .site-header { padding: 0 1rem; }
+      .logo span { display: none; }
+      .app { padding: 1.25rem 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="logo">CRE Briefing <span>Chicago</span></div>
+  <div class="header-right">
+    <span class="last-updated" id="lastUpdated"></span>
+    <button class="refresh-btn" id="refreshBtn">↻ Refresh</button>
+  </div>
+</header>
+
+<div class="app">
+  <div class="filter-bar">
+    <span class="filter-label">Filter:</span>
+    <button class="f-btn active" data-filter="all">All</button>
+    <button class="f-btn" data-filter="chicago">Chicago</button>
+    <button class="f-btn" data-filter="national">National</button>
+    <button class="f-btn" data-filter="office">Office</button>
+    <button class="f-btn" data-filter="multifamily">Multifamily</button>
+    <button class="f-btn" data-filter="industrial">Industrial</button>
+    <button class="f-btn" data-filter="capital markets">Capital Markets</button>
+    <button class="f-btn" data-filter="development">Development</button>
+  </div>
+
+  <div class="interests-bar" id="interestsBar">
+    <span>Personalized for:</span>
+    <span id="interestKws"></span>
+  </div>
+
+  <div class="status-bar">
+    <span class="dot" id="statusDot"></span>
+    <span id="statusText">Loading your briefing…</span>
+  </div>
+
+  <div id="articlesList">
+    <div class="empty"><span class="spinner"></span><br><br>Fetching and curating articles…</div>
+  </div>
+</div>
+
+<footer class="site-footer">
+  Chicago CRE Briefing · Powered by Google Gemini (free) · Hosted on Netlify (free)
+</footer>
+
+<script>
+  const SOURCE = {
+    crains:   { label: "Crain's Chicago", cls: 'b-crains',   paywall: true },
+    bisnow:   { label: 'Bisnow',          cls: 'b-bisnow',   paywall: false },
+    costar:   { label: 'CoStar',          cls: 'b-costar',   paywall: true },
+    urbanize: { label: 'Urbanize Chicago',cls: 'b-urbanize', paywall: false },
+    ten31:    { label: 'Ten-31 Promote',  cls: 'b-ten31',    paywall: false },
+    credaily: { label: 'CRE Daily',       cls: 'b-credaily', paywall: false },
+  };
+
+  let articles = [];
+  let activeFilter = 'all';
+  let learnedKws = [];
+  let readIds = new Set();
+
+  try {
+    learnedKws = JSON.parse(localStorage.getItem('cre_kws') || '[]');
+    readIds = new Set(JSON.parse(localStorage.getItem('cre_read') || '[]'));
+  } catch(e) {}
+
+  function savePrefs() {
+    try {
+      localStorage.setItem('cre_kws', JSON.stringify(learnedKws.slice(-25)));
+      localStorage.setItem('cre_read', JSON.stringify([...readIds].slice(-100)));
+    } catch(e) {}
+  }
+
+  function scoreArticle(a) {
+    let s = a.baseScore || 60;
+    learnedKws.forEach(kw => {
+      if ((a.title + ' ' + a.summary + ' ' + a.category).toLowerCase().includes(kw)) s += 9;
+    });
+    return Math.min(s, 100);
+  }
+
+  function pips(score) {
+    const n = Math.round((score / 100) * 5);
+    return Array.from({length:5}, (_,i) => `<span class="pip${i<n?' on':''}"></span>`).join('');
+  }
+
+  function setStatus(text, loading) {
+    document.getElementById('statusText').textContent = text;
+    document.getElementById('statusDot').className = 'dot' + (loading ? ' loading' : '');
+  }
+
+  function updateInterestsBar() {
+    if (!learnedKws.length) return;
+    document.getElementById('interestsBar').className = 'interests-bar visible';
+    document.getElementById('interestKws').innerHTML =
+      learnedKws.slice(-10).map(k => `<span class="kw-chip">${k}</span>`).join('');
+  }
+
+  function renderArticles() {
+    const list = document.getElementById('articlesList');
+    const filtered = activeFilter === 'all' ? articles
+      : articles.filter(a => a.geography === activeFilter || a.category === activeFilter);
+
+    if (!filtered.length) {
+      list.innerHTML = '<div class="empty">No articles match this filter.</div>';
+      return;
+    }
+
+    list.innerHTML = '<div class="articles">' + filtered.map(a => {
+      const sm = SOURCE[a.source] || { label: a.source, cls: 'b-credaily', paywall: false };
+      const isRead = readIds.has(a.id);
+      const archiveUrl = `https://archive.ph/${encodeURIComponent(a.url)}`;
+
+      return `<div class="card${isRead ? ' read' : ''}">
+        <div class="card-meta">
+          <span class="badge ${sm.cls}">${sm.label}</span>
+          <span class="meta-tag">${a.category}</span>
+          <span class="meta-tag">·</span>
+          <span class="meta-tag">${a.geography === 'chicago' ? 'Chicago' : 'National'}</span>
+          <span class="meta-tag">· ${a.date}</span>
+          ${isRead ? '<span class="read-chip">read</span>' : ''}
+        </div>
+        <div class="card-title">${a.title}</div>
+        <div class="card-summary">${a.summary}</div>
+        <div class="card-footer">
+          <div class="relevance">Relevance <span class="pips">${pips(a.score)}</span></div>
+          <div>
+            <a class="open-btn" href="${a.url}" target="_blank" rel="noopener"
+               onclick="trackClick('${a.id}','${a.source}',${JSON.stringify(a.title)},'${a.category}')">
+              Open ↗
+            </a>
+            ${sm.paywall ? `<a class="archive-btn" href="${archiveUrl}" target="_blank" rel="noopener"
+               onclick="trackClick('${a.id}','${a.source}',${JSON.stringify(a.title)},'${a.category}')">
+              Archive ↗
+            </a>` : ''}
+          </div>
+        </div>
+      </div>`;
+    }).join('') + '</div>';
+  }
+
+  window.trackClick = function(id, source, title, category) {
+    readIds.add(id);
+    const words = (title + ' ' + category).toLowerCase()
+      .split(/[\s\-,.()/]+/)
+      .filter(w => w.length > 4 && !['chicago','national','office','retail','about','their','which','these'].includes(w));
+    words.forEach(w => { if (!learnedKws.includes(w)) learnedKws.push(w); });
+    savePrefs();
+    updateInterestsBar();
+    articles = articles.map(a => ({ ...a, score: scoreArticle(a) }));
+    articles.sort((a, b) => b.score - a.score);
+    renderArticles();
+  };
+
+  async function fetchArticles() {
+    const btn = document.getElementById('refreshBtn');
+    btn.disabled = true;
+    setStatus('AI scanning your sources…', true);
+    document.getElementById('articlesList').innerHTML =
+      '<div class="empty"><span class="spinner"></span><br><br>Fetching and curating articles…</div>';
+
+    try {
+      const resp = await fetch('/api/get-articles', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ learnedKws })
+      });
+
+      if (!resp.ok) throw new Error(`Server returned ${resp.status}`);
+      const data = await resp.json();
+      if (data.error) throw new Error(data.error);
+
+      articles = data.articles.map(a => ({ ...a, score: scoreArticle(a) }));
+      articles.sort((a, b) => b.score - a.score);
+      renderArticles();
+
+      const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      document.getElementById('lastUpdated').textContent = `Updated ${now}`;
+      setStatus(`${articles.length} articles — ranked by relevance to you`, false);
+      updateInterestsBar();
+
+    } catch (err) {
+      setStatus('Error loading articles.', false);
+      document.getElementById('articlesList').innerHTML = `
+        <div class="err-box">
+          <strong>Could not load articles</strong><br><br>
+          ${err.message}<br><br>
+          Make sure <code>GEMINI_API_KEY</code> is set in your Netlify environment variables.<br>
+          <strong>Steps:</strong> Netlify dashboard → Site settings → Environment variables → Add <code>GEMINI_API_KEY</code><br><br>
+          Get a free key at <a href="https://aistudio.google.com/app/apikey" target="_blank">aistudio.google.com/app/apikey</a>
+        </div>`;
+    }
+
+    btn.disabled = false;
+  }
+
+  document.getElementById('refreshBtn').addEventListener('click', fetchArticles);
+
+  document.querySelectorAll('.f-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.f-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeFilter = btn.dataset.filter;
+      if (articles.length) renderArticles();
+    });
+  });
+
+  updateInterestsBar();
+  fetchArticles();
+</script>
+</body>
+</html>
